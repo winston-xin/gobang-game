@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        select, button {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-info {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+            min-width: 300px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+        }
+
+        .game-container {
+            background: #dcb35c;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(15, 30px);
+            grid-template-rows: repeat(15, 30px);
+            gap: 0;
+            background: #dcb35c;
+            border: 2px solid #5d4037;
+            position: relative;
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            border-right: 1px solid #000;
+            border-bottom: 1px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .cell:last-child {
+            border-right: none;
+        }
+
+        .board .cell:nth-child(15n):last-child {
+            border-right: 1px solid #000;
+        }
+
+        /* 棋盘上的星位 */
+        .cell.star::before {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #000;
+            border-radius: 50%;
+            z-index: 1;
+        }
+
+        .stone {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            position: relative;
+            z-index: 2;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .black-stone {
+            background: radial-gradient(circle at 30% 30%, #666, #000);
+        }
+
+        .white-stone {
+            background: radial-gradient(circle at 30% 30%, #fff, #ccc);
+            border: 1px solid #999;
+        }
+
+        .last-move::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #ff0000;
+            border-radius: 50%;
+            z-index: 3;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message.success {
+            background: linear-gradient(45deg, #00b894, #00cec9);
+            color: white;
+        }
+
+        .message.error {
+            background: linear-gradient(45deg, #e17055, #d63031);
+            color: white;
+        }
+
+        .message.info {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+            color: white;
+        }
+
+        .winning-animation {
+            animation: celebrate 2s ease-in-out;
+        }
+
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @media (max-width: 768px) {
+            .board {
+                grid-template-columns: repeat(15, 20px);
+                grid-template-rows: repeat(15, 20px);
+            }
+
+            .cell {
+                width: 20px;
+                height: 20px;
+            }
+
+            .stone {
+                width: 18px;
+                height: 18px;
+            }
+
+            .controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚫ 五子棋游戏 ⚪</h1>
+        <p>黑白双方轮流落子，率先连成五子者获胜</p>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="board-size">棋盘大小:</label>
+            <select id="board-size">
+                <option value="15">标准 (15×15)</option>
+                <option value="13">小号 (13×13)</option>
+                <option value="17">大号 (17×17)</option>
+                <option value="19">超大 (19×19)</option>
+            </select>
+        </div>
+        <button onclick="newGame()">新游戏</button>
+        <button onclick="resetGame()">重置</button>
+    </div>
+
+    <div class="game-info">
+        <div class="info-row">
+            <span>当前玩家:</span>
+            <span id="current-player">黑子</span>
+        </div>
+        <div class="info-row">
+            <span>游戏状态:</span>
+            <span id="game-status">进行中</span>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div class="board" id="gobang-board"></div>
+    </div>
+
+    <div class="message" id="message">黑子先行，请在棋盘上点击落子</div>
+
+    <script>
+        let gameState = null;
+        let lastMove = null;
+
+        // 初始化游戏
+        async function initGame() {
+            await newGame();
+        }
+
+        // 开始新游戏
+        async function newGame() {
+            const boardSize = document.getElementById('board-size').value;
+            try {
+                const response = await fetch('/api/new_game', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ size: parseInt(boardSize) })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    gameState = data.state;
+                    renderBoard();
+                    updateDisplay();
+                    showMessage('新游戏开始！黑子先行', 'info');
+                }
+            } catch (error) {
+                showMessage('启动游戏失败: ' + error.message, 'error');
+            }
+        }
+
+        // 重置游戏
+        async function resetGame() {
+            try {
+                const response = await fetch('/api/reset', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                if (data.success) {
+                    gameState = data.state;
+                    lastMove = null;
+                    renderBoard();
+                    updateDisplay();
+                    showMessage('游戏已重置，黑子先行', 'info');
+                }
+            } catch (error) {
+                showMessage('重置失败: ' + error.message, 'error');
+            }
+        }
+
+        // 渲染棋盘
+        function renderBoard() {
+            const boardElement = document.getElementById('gobang-board');
+            boardElement.innerHTML = '';
+            
+            // 设置网格列数和行数
+            boardElement.style.gridTemplateColumns = `repeat(${gameState.size}, 30px)`;
+            boardElement.style.gridTemplateRows = `repeat(${gameState.size}, 30px)`;
+            
+            // 创建棋盘格子
+            for (let row = 0; row < gameState.size; row++) {
+                for (let col = 0; col < gameState.size; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    // 添加星位标记（天元和四个星位）
+                    if ((row === 7 && col === 7) || 
+                        (row === 3 && col === 3) || 
+                        (row === 3 && col === 11) || 
+                        (row === 11 && col === 3) || 
+                        (row === 11 && col === 11)) {
+                        cell.classList.add('star');
+                    }
+                    
+                    cell.addEventListener('click', () => handleCellClick(row, col));
+                    boardElement.appendChild(cell);
+                }
+            }
+            
+            // 渲染已有的棋子
+            renderStones();
+        }
+
+        // 渲染棋子
+        function renderStones() {
+            // 清除所有现有的棋子
+            document.querySelectorAll('.stone').forEach(stone => stone.remove());
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('last-move');
+            });
+            
+            // 根据游戏状态渲染棋子
+            for (let row = 0; row < gameState.size; row++) {
+                for (let col = 0; col < gameState.size; col++) {
+                    const cellValue = gameState.board[row][col];
+                    if (cellValue !== 0) {
+                        const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+                        if (cell) {
+                            const stone = document.createElement('div');
+                            stone.className = `stone ${cellValue === 1 ? 'black-stone' : 'white-stone'}`;
+                            cell.appendChild(stone);
+                            
+                            // 标记最后一步
+                            if (lastMove && lastMove.row === row && lastMove.col === col) {
+                                cell.classList.add('last-move');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 处理点击事件
+        async function handleCellClick(row, col) {
+            if (gameState && gameState.game_over) {
+                showMessage('游戏已结束，请重新开始', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/move', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ row: row, col: col })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    gameState = data.state;
+                    lastMove = { row: row, col: col };
+                    renderStones();
+                    updateDisplay();
+                    
+                    if (gameState.game_over) {
+                        const winner = gameState.winner === 1 ? '黑子' : '白子';
+                        document.querySelector('.game-container').classList.add('winning-animation');
+                        showMessage(`🎉 恭喜！${winner}获胜！`, 'success');
+                    } else {
+                        const nextPlayer = gameState.current_player === 1 ? '黑子' : '白子';
+                        showMessage(`${nextPlayer}落子`, 'info');
+                    }
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('落子失败: ' + error.message, 'error');
+            }
+        }
+
+        // 更新显示信息
+        function updateDisplay() {
+            if (!gameState) return;
+
+            // 更新当前玩家
+            const currentPlayer = gameState.current_player === 1 ? '黑子' : '白子';
+            document.getElementById('current-player').textContent = currentPlayer;
+            
+            // 更新游戏状态
+            const status = gameState.game_over ? '已结束' : '进行中';
+            document.getElementById('game-status').textContent = status;
+        }
+
+        // 显示消息
+        function showMessage(text, type) {
+            const messageElement = document.getElementById('message');
+            messageElement.textContent = text;
+            messageElement.className = 'message ' + type;
+        }
+
+        // 页面加载完成后初始化游戏
+        document.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
